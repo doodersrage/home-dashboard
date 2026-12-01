@@ -1,0 +1,46 @@
+# Test setup with generated video. No real cameras are used.
+mqtt:
+  enabled: false
+detectors:
+  ov:
+    type: openvino
+    device: CPU
+model:
+  width: 300
+  height: 300
+  input_tensor: nhwc
+  input_pixel_format: bgr
+  path: /openvino-model/ssdlite_mobilenet_v2.xml
+  labelmap_path: /openvino-model/coco_91cl_bkgr.txt
+detect:
+  enabled: true
+record:
+  enabled: true
+  continuous:
+    days: 1
+  motion:
+    days: 1
+snapshots:
+  enabled: true
+go2rtc:
+  streams:
+    test_driveway:
+      - "ffmpeg:virtual?video=testsrc&size=720#video=h264"
+    test_doorbell:
+      - "ffmpeg:virtual?video=testsrc2&size=640x480#video=h264"
+cameras:
+  test_driveway:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/test_driveway
+          input_args: preset-rtsp-restream
+          roles: [record, detect]
+  test_doorbell:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/test_doorbell
+          input_args: preset-rtsp-restream
+          roles: [record, detect]
+
+# Tells Frigate these settings are already in 0.18 format.
+version: 0.18-0

@@ -1,0 +1,10 @@
+node_modules/
+.env
+*.local.env
+nest-credentials.env
+frigate/config/*
+!frigate/config/.gitkeep
+storage/
+dev/storage/
+dev/frigate/*
+!dev/frigate/config.example.yml

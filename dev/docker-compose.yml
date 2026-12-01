@@ -1,0 +1,10 @@
+# Test setup with generated video. See "Try it without cameras" in the README.
+services:
+  frigate:
+    volumes:
+      - ./dev/frigate:/config
+    ports: !override
+      - "127.0.0.1:18971:8971"
+  dashboard:
+    ports: !override
+      - "127.0.0.1:18080:8080"

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <header>
+    <div><h1>Home</h1><p id="clock" class="muted"></p></div>
+    <form method="post" action="/logout"><button>Sign out</button></form>
+  </header>
+  <main>
+    <section class="wide" aria-labelledby="cameras-title">
+      <div class="heading"><h2 id="cameras-title">Cameras</h2><span id="storage" class="muted"></span></div>
+      <p id="cameras-note" class="note" role="status" hidden></p>
+      <div id="cameras" class="cameras"></div>
+    </section>
+    <section aria-labelledby="weather-title">
+      <div class="heading"><h2 id="weather-title">Weather</h2>
+        <a class="muted" href="https://open-meteo.com/" rel="noreferrer">Data: Open-Meteo</a></div>
+      <p id="weather-note" class="note" role="status" hidden></p>
+      <div id="weather" class="card"></div>
+    </section>
+    <section aria-labelledby="sensors-title">
+      <div class="heading"><h2 id="sensors-title">ProbeHarbor</h2></div>
+      <p id="sensors-note" class="note" role="status" hidden></p>
+      <div id="sensors" class="sensors"></div>
+    </section>
+    <section class="wide" aria-labelledby="recordings-title">
+      <div class="heading"><h2 id="recordings-title">Recordings</h2></div>
+      <form id="lookup" class="filters">
+        <label>Camera <select id="camera" name="camera"><option value="">All cameras</option></select></label>
+        <label>From <input id="from" type="datetime-local" required></label>
+        <label>Length <select id="minutes">
+          <option value="1">1 minute</option><option value="5" selected>5 minutes</option>
+          <option value="15">15 minutes</option><option value="60">1 hour</option>
+        </select></label>
+        <button class="primary">Play recording</button>
+      </form>
+      <p id="events-note" class="note" role="status" hidden></p>
+      <div id="events" class="events"></div>
+      <button id="more" hidden>Load older events</button>
+    </section>
+  </main>
+  <dialog id="player" aria-labelledby="player-title">
+    <div class="heading"><h2 id="player-title"></h2><button id="close">Close</button></div>
+    <div id="stage"></div>
+    <p id="player-note" class="note" role="status" hidden></p>
+  </dialog>
+</body>
+</html>

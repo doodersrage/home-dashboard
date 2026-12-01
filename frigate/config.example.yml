@@ -1,0 +1,80 @@
+# Copy to frigate/config/config.yml, then change the camera names and addresses.
+# {FRIGATE_...} values come from .env. Don't put passwords in this file.
+mqtt:
+  enabled: false
+
+# Runs the model included with Frigate on an ordinary Intel or AMD CPU.
+detectors:
+  ov:
+    type: openvino
+    device: CPU
+model:
+  width: 300
+  height: 300
+  input_tensor: nhwc
+  input_pixel_format: bgr
+  path: /openvino-model/ssdlite_mobilenet_v2.xml
+  labelmap_path: /openvino-model/coco_91cl_bkgr.txt
+
+detect:
+  enabled: true
+objects:
+  track: [person, car, dog, cat]
+
+# When space runs low, Frigate deletes the oldest footage even if it's within these limits.
+record:
+  enabled: true
+  continuous:
+    days: 0 # 24/7 footage. One 6 Mbps camera uses about 65 GB a day.
+  motion:
+    days: 7
+  alerts:
+    retain:
+      days: 30
+  detections:
+    retain:
+      days: 14
+snapshots:
+  enabled: true
+
+go2rtc:
+  streams:
+    # Reolink up to 5 MP. Turn on HTTP in the camera's network settings.
+    driveway:
+      - "ffmpeg:http://192.168.10.101/flv?port=1935&app=bcs&stream=channel0_main.bcs&user={FRIGATE_REOLINK_USER}&password={FRIGATE_REOLINK_PASSWORD}#video=copy#audio=copy#audio=opus"
+    driveway_sub:
+      - "ffmpeg:http://192.168.10.101/flv?port=1935&app=bcs&stream=channel0_ext.bcs&user={FRIGATE_REOLINK_USER}&password={FRIGATE_REOLINK_PASSWORD}"
+
+    # Reolink 6 MP or more: turn on RTSP and use these instead. Paths can differ by model.
+    # backyard:
+    #   - "rtsp://{FRIGATE_REOLINK_USER}:{FRIGATE_REOLINK_PASSWORD}@192.168.10.102:554/Preview_01_main"
+    # backyard_sub:
+    #   - "rtsp://{FRIGATE_REOLINK_USER}:{FRIGATE_REOLINK_PASSWORD}@192.168.10.102:554/Preview_01_sub"
+
+    # Nest doorbell: run scripts/nest-setup.ts first. If it reports WEB_RTC
+    # instead of RTSP, remove "&protocols=RTSP" from the end.
+    # doorbell:
+    #   - "nest:?client_id={FRIGATE_NEST_CLIENT_ID}&client_secret={FRIGATE_NEST_CLIENT_SECRET}&refresh_token={FRIGATE_NEST_REFRESH_TOKEN}&project_id={FRIGATE_NEST_PROJECT_ID}&device_id={FRIGATE_NEST_DEVICE_ID}&protocols=RTSP"
+
+cameras:
+  driveway:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/driveway
+          input_args: preset-rtsp-restream
+          roles: [record]
+        - path: rtsp://127.0.0.1:8554/driveway_sub
+          input_args: preset-rtsp-restream
+          roles: [detect]
+
+  # doorbell:
+  #   ffmpeg:
+  #     output_args:
+  #       record: preset-record-generic-audio-aac
+  #     inputs:
+  #       - path: rtsp://127.0.0.1:8554/doorbell
+  #         input_args: preset-rtsp-restream
+  #         roles: [record, detect]
+
+# Tells Frigate these settings are already in 0.18 format.
+version: 0.18-0
