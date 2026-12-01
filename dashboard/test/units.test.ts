@@ -4,7 +4,7 @@ import { COOKIE, createSession, LoginLimiter, sessionValid, SESSION_SECONDS } fr
 import { loadConfig } from "../src/config.ts";
 import { Feed } from "../src/feed.ts";
 import { mediaTarget, parseStatus } from "../src/frigate.ts";
-import { parseReadings } from "../src/probeharbor.ts";
+import { loadReadings, parseReadings } from "../src/probeharbor.ts";
 import { parseWeather } from "../src/weather.ts";
 
 const base = { DASHBOARD_PASSWORD: "correct horse", SESSION_SECRET: "s".repeat(32) };
@@ -85,6 +85,23 @@ test("ProbeHarbor: missing stays missing, and false and zero are kept", () => {
   assert.deepEqual(readings.map((r) => r.value), [null, false, true, 0]);
   assert.equal(readings[0]!.recordedAt, null);
   assert.throws(() => parseReadings({ error: "no" }), /unexpected/);
+});
+
+test("ProbeHarbor accepts a token or a full share link", () => {
+  const token = (value: string) => loadConfig({ ...base, PROBEHARBOR_SHARE_TOKEN: value }).probeHarbor?.token;
+  assert.equal(token("abc123"), "abc123");
+  assert.equal(token(" https://probeharbor.dev/share/abc123/?x=1 "), "abc123");
+  assert.notEqual(token("https://probeharbor.dev/share/chart/abc123"), "abc123");
+  assert.equal(token(""), undefined);
+});
+
+test("ProbeHarbor explains a rejected link without showing its token", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response("{}", { status: 404 }));
+  await assert.rejects(loadReadings({ baseUrl: "https://example.test", token: "hunter2" }), (err: Error) => {
+    assert.match(err.message, /doesn't recognize this share link/);
+    assert.doesNotMatch(err.message, /hunter2/);
+    return true;
+  });
 });
 
 test("weather: an error in the response body is treated as a failure", () => {

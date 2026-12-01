@@ -4,9 +4,10 @@ services:
     restart: unless-stopped
     stop_grace_period: 30s
     shm_size: "512mb" # Raise this if Frigate logs a "Bus error"
-    # Intel GPU: uncomment these two lines, then see "Detection" in the README.
-    # devices:
-    #   - /dev/dri/renderD128:/dev/dri/renderD128
+    # Intel graphics, used for video decoding and detection. No Intel GPU? Remove
+    # these two lines, then see "Intel graphics" in the README.
+    devices:
+      - ${INTEL_GPU:-/dev/dri/renderD128}:/dev/dri/renderD128
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./frigate/config:/config

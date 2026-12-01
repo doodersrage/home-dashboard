@@ -3,11 +3,18 @@
 mqtt:
   enabled: false
 
-# Runs the model included with Frigate on an ordinary Intel or AMD CPU.
+# Set up for an Intel NUC (8th-gen Core i7) with two Reolink RLC-410-5MP cameras
+# and a 500 GB video drive.
+
+# Decodes video on the Intel GPU. No Intel GPU? Remove these two lines.
+ffmpeg:
+  hwaccel_args: preset-vaapi
+
+# Runs the model included with Frigate on the Intel GPU. Use "device: CPU" without one.
 detectors:
   ov:
     type: openvino
-    device: CPU
+    device: GPU
 model:
   width: 300
   height: 300
@@ -25,7 +32,7 @@ objects:
 record:
   enabled: true
   continuous:
-    days: 0 # 24/7 footage. One 6 Mbps camera uses about 65 GB a day.
+    days: 1 # 24/7 footage. Two 6 Mbps cameras use about 130 GB a day.
   motion:
     days: 7
   alerts:
@@ -39,17 +46,21 @@ snapshots:
 
 go2rtc:
   streams:
-    # Reolink up to 5 MP. Turn on HTTP in the camera's network settings.
+    # Reolink up to 5 MP, such as the RLC-410-5MP. Turn on HTTP in the camera's network settings.
     driveway:
       - "ffmpeg:http://192.168.10.101/flv?port=1935&app=bcs&stream=channel0_main.bcs&user={FRIGATE_REOLINK_USER}&password={FRIGATE_REOLINK_PASSWORD}#video=copy#audio=copy#audio=opus"
     driveway_sub:
       - "ffmpeg:http://192.168.10.101/flv?port=1935&app=bcs&stream=channel0_ext.bcs&user={FRIGATE_REOLINK_USER}&password={FRIGATE_REOLINK_PASSWORD}"
+    backyard:
+      - "ffmpeg:http://192.168.10.102/flv?port=1935&app=bcs&stream=channel0_main.bcs&user={FRIGATE_REOLINK_USER}&password={FRIGATE_REOLINK_PASSWORD}#video=copy#audio=copy#audio=opus"
+    backyard_sub:
+      - "ffmpeg:http://192.168.10.102/flv?port=1935&app=bcs&stream=channel0_ext.bcs&user={FRIGATE_REOLINK_USER}&password={FRIGATE_REOLINK_PASSWORD}"
 
     # Reolink 6 MP or more: turn on RTSP and use these instead. Paths can differ by model.
-    # backyard:
-    #   - "rtsp://{FRIGATE_REOLINK_USER}:{FRIGATE_REOLINK_PASSWORD}@192.168.10.102:554/Preview_01_main"
-    # backyard_sub:
-    #   - "rtsp://{FRIGATE_REOLINK_USER}:{FRIGATE_REOLINK_PASSWORD}@192.168.10.102:554/Preview_01_sub"
+    # side_yard:
+    #   - "rtsp://{FRIGATE_REOLINK_USER}:{FRIGATE_REOLINK_PASSWORD}@192.168.10.103:554/Preview_01_main"
+    # side_yard_sub:
+    #   - "rtsp://{FRIGATE_REOLINK_USER}:{FRIGATE_REOLINK_PASSWORD}@192.168.10.103:554/Preview_01_sub"
 
     # Nest doorbell: run scripts/nest-setup.ts first. If it reports WEB_RTC
     # instead of RTSP, remove "&protocols=RTSP" from the end.
@@ -64,6 +75,16 @@ cameras:
           input_args: preset-rtsp-restream
           roles: [record]
         - path: rtsp://127.0.0.1:8554/driveway_sub
+          input_args: preset-rtsp-restream
+          roles: [detect]
+
+  backyard:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/backyard
+          input_args: preset-rtsp-restream
+          roles: [record]
+        - path: rtsp://127.0.0.1:8554/backyard_sub
           input_args: preset-rtsp-restream
           roles: [detect]
 

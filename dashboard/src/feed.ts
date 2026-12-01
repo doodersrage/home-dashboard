@@ -50,7 +50,12 @@ export class Feed<T> {
 }
 
 /** Fetches JSON. Error text never includes the URL, which can hold a token. */
-export async function fetchJson(name: string, url: string, timeoutMs = 10_000): Promise<any> {
+export async function fetchJson(
+  name: string,
+  url: string,
+  statusMessages: Record<number, string> = {},
+  timeoutMs = 10_000,
+): Promise<any> {
   let response: Response;
   try {
     response = await fetch(url, {
@@ -62,7 +67,7 @@ export async function fetchJson(name: string, url: string, timeoutMs = 10_000): 
   }
   if (!response.ok) {
     await response.body?.cancel();
-    throw new Error(`${name} returned HTTP ${response.status}`);
+    throw new Error(statusMessages[response.status] ?? `${name} returned HTTP ${response.status}`);
   }
   try {
     return await response.json();

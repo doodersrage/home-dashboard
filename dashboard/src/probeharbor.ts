@@ -29,5 +29,10 @@ export function parseReadings(raw: any): Reading[] {
 
 export async function loadReadings(p: NonNullable<Config["probeHarbor"]>): Promise<Reading[]> {
   const url = `${p.baseUrl}/api/share/${encodeURIComponent(p.token)}/readings?format=json`;
-  return parseReadings(await fetchJson("ProbeHarbor", url));
+  return parseReadings(
+    await fetchJson("ProbeHarbor", url, {
+      404: "ProbeHarbor doesn't recognize this share link. It may be incomplete, expired or revoked. Create a new one and update .env.",
+      429: "ProbeHarbor is limiting requests. The dashboard will try again soon.",
+    }),
+  );
 }

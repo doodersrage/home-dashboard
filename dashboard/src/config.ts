@@ -35,7 +35,10 @@ export function loadConfig(env: Env): Config {
   const units = env.WEATHER_UNITS?.trim() || "us";
   if (units !== "us" && units !== "metric") throw new Error("WEATHER_UNITS must be us or metric");
 
-  const token = env.PROBEHARBOR_SHARE_TOKEN?.trim() ?? "";
+  // Accepts the token alone or the whole link. Chart links don't match, because
+  // their tokens can't be used to get readings.
+  const shared = env.PROBEHARBOR_SHARE_TOKEN?.trim() ?? "";
+  const token = /\/share\/([^/?#]+)\/?(?:[?#].*)?$/.exec(shared)?.[1] ?? shared;
   const trim = (url: string) => url.replace(/\/+$/, "");
   return {
     port: Number(env.PORT || 8080),

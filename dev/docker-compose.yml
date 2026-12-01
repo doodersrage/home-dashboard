@@ -1,6 +1,7 @@
 # Test setup with generated video. See "Try it without cameras" in the README.
 services:
   frigate:
+    devices: !reset []
     volumes:
       - ./dev/frigate:/config
     ports: !override
