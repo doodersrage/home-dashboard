@@ -8,3 +8,4 @@ storage/
 dev/storage/
 dev/frigate/*
 !dev/frigate/config.example.yml
+go2rtc/go2rtc

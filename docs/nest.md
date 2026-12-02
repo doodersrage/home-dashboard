@@ -53,6 +53,9 @@ Let it record for at least 65 minutes, then list the gaps:
 docker compose exec -T frigate python3 - doorbell < scripts/recording-gaps.py
 ```
 
+To check a longer stretch, add the number of hours after `doorbell`, such as `doorbell 12`. That shows a summary
+for each hour and lists only gaps of 30 seconds or more.
+
 The doorbell must record nonstop during the test. Otherwise, quiet periods look like gaps. The script in step 7
 sets this up. If you added the doorbell by hand, add this setting. After the test, set `days` to 0:
 
@@ -63,6 +66,44 @@ cameras:
       continuous:
         days: 1
 ```
+
+## Fewer gaps (experimental)
+
+On the doorbell we tested, Google dropped the RTSP connection after 10 minutes, even though its session had been
+extended twice. `go2rtc/nest-rtsp.patch` changes go2rtc 1.9.14, the version in Frigate 0.18.3, to:
+
+- **Switch sessions early.** After 6 minutes, it starts a new session while the old one keeps playing, then
+  switches to it. If the new session fails, the old one keeps playing while it tries again. Timestamps and packet
+  numbers stay continuous for Frigate.
+- **Wait longer for an answer.** It gives Google's video server 15 seconds instead of 5.
+- **Limit requests.** Google allows 100 an hour per doorbell. After two failed tries, it waits 20 seconds between
+  tries, then up to 2.5 minutes if they keep failing. It starts at most 38 sessions an hour.
+- **Keep extending each session.** The original extends it only once. The patch retries if a request fails and
+  renews the Google login when needed. Based on [PR #2351](https://github.com/AlexxIT/go2rtc/pull/2351).
+- **Stop the right session.** After a reconnect, the original can stop the new session instead of the old one.
+- **Send `CSeq` first.** Google's RTSP server can
+  [ignore other requests](https://github.com/AlexxIT/go2rtc/issues/2622).
+
+With a real doorbell, this version switched sessions with pauses of 0.1 to 1.7 seconds, and started 14 sessions
+in a busy hour. Over 13 hours, recordings were missing 7% of the time (3,391 seconds), compared with almost 10%
+in one hour with the original. Hours ranged from 3 to 1,029 seconds missing. Most of the loss came from
+connections that ended after 2 or 3 minutes and from stretches where recordings kept dropping even though the
+connection stayed up. The patch doesn't fix either problem, and the cause is unknown. Use each doorbell in only
+one go2rtc stream. go2rtc uses the MIT license.
+
+1. Run `./go2rtc/build.sh`. It needs Docker and git, runs the tests and makes `go2rtc/go2rtc` for x86-64 Linux.
+2. Copy that file to `frigate/config/go2rtc` on the recorder, and make sure it's executable. Frigate uses it
+   instead of its own.
+3. Run `docker compose restart frigate`. All cameras stop recording briefly.
+4. Run `docker compose logs frigate | grep -F '[nest]'`. "Time to switch sessions" should appear about every 6 to 7 minutes,
+   soon followed by "video switched".
+   These `[nest]` lines don't include login details, but other log lines can.
+5. Test for gaps again, as described above.
+
+**To undo it**, delete `frigate/config/go2rtc` and restart Frigate. **Do this before you update Frigate.** Otherwise,
+the new version will keep using this older go2rtc. Then check whether you still need the patch.
+
+## If the gaps are still too long
 
 If the gaps are too long, use the doorbell for live view and keep Nest's own recording. A local RTSP doorbell,
 such as a wired Reolink, avoids Google's session limit.
